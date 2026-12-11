@@ -1,5 +1,6 @@
 #include "include/irq.h"
 #include "include/apic.h"
+#include "include/scheduler.h"
 
 #define PIC1_COMMAND 0x20
 #define PIC1_DATA    0x21
@@ -68,13 +69,13 @@ void norden_sleep(uint64_t milliseconds) {
     }
 }
 
-void irq_dispatch(uint64_t vector) {
+uint64_t *irq_dispatch(uint64_t vector, uint64_t *interrupt_frame) {
     if (vector == 48) {
         ++apic_timer_ticks;
         lapic_eoi();
-        return;
+        return scheduler_on_timer(interrupt_frame);
     }
-    if (vector < 32 || vector > 47) return;
+    if (vector < 32 || vector > 47) return interrupt_frame;
 
     const uint8_t irq = (uint8_t)(vector - 32);
     irq_handler_t handler = irq_handlers[irq];
@@ -82,6 +83,7 @@ void irq_dispatch(uint64_t vector) {
     pic_send_eoi(irq);
     /* ExtINT-delivered PIC interrupts also need a Local APIC EOI. */
     if (lapic_is_enabled()) lapic_eoi();
+    return interrupt_frame;
 }
 
 void irq_init(void) {
