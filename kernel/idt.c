@@ -26,6 +26,7 @@ DECL_IRQ(4); DECL_IRQ(5); DECL_IRQ(6); DECL_IRQ(7);
 DECL_IRQ(8); DECL_IRQ(9); DECL_IRQ(10); DECL_IRQ(11);
 DECL_IRQ(12); DECL_IRQ(13); DECL_IRQ(14); DECL_IRQ(15);
 extern void irq255(void);
+extern void irq_apic_timer(void);
 
 static void idt_set(uint8_t vector, void (*handler)(void)) {
     const uint64_t address = (uint64_t)(uintptr_t)handler;
@@ -65,6 +66,7 @@ void idt_init(void) {
     for (uint8_t i = 0; i < 16; ++i) {
         idt_set((uint8_t)(32 + i), irq_handlers[i]);
     }
+    idt_set(48, irq_apic_timer);
 
     const struct idt_pointer pointer = {
         .limit = (uint16_t)(sizeof(idt) - 1),
