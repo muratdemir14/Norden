@@ -20,6 +20,8 @@ static uint64_t task_total;
 static volatile uint64_t task_completed;
 static bool initialized;
 static volatile bool active;
+static volatile uint64_t scheduler_irq_count;
+#define SCHEDULER_IRQ_WATCHDOG 500U
 
 static void task_bootstrap(void);
 static int find_next_task(void);
@@ -36,6 +38,7 @@ bool scheduler_init(void) {
     task_total=0;
     task_completed=0;
     active=false;
+    scheduler_irq_count=0;
     initialized=true;
     return true;
 }
@@ -76,6 +79,12 @@ static int find_next_task(void) {
 
 uint64_t *scheduler_on_timer(uint64_t *interrupt_frame) {
     if (!active || interrupt_frame==0) return interrupt_frame;
+    ++scheduler_irq_count;
+    if (scheduler_irq_count > SCHEDULER_IRQ_WATCHDOG) {
+        active=false;
+        current_task=-1;
+        return boot_frame ? boot_frame : interrupt_frame;
+    }
 
     if (current_task>=0) {
         if (tasks[current_task].state==TASK_RUNNING) {
@@ -128,3 +137,4 @@ void scheduler_run(void) {
 
 uint64_t scheduler_task_count(void) { return task_total; }
 uint64_t scheduler_completed_count(void) { return task_completed; }
+uint64_t scheduler_interrupt_count(void) { return scheduler_irq_count; }
