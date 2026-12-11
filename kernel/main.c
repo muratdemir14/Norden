@@ -64,7 +64,7 @@ void kernel_main(void) {
     serial_init();
     serial_write("\n[NORDEN] Kernel entry reached.\n");
 
-    if (limine_base_revision[0] != 0) {
+    if (LIMINE_BASE_REVISION_SUPPORTED) {
         serial_write("[NORDEN] Limine base revision request accepted.\n");
     } else {
         serial_write("[NORDEN] WARNING: Limine base revision not accepted.\n");
