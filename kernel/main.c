@@ -1,5 +1,6 @@
 #include <stdint.h>
 #include "include/limine.h"
+#include "include/pmm.h"
 
 LIMINE_REQUESTS_START_MARKER;
 LIMINE_BASE_REVISION(3, 0, 0);
@@ -87,6 +88,29 @@ void kernel_main(void) {
         serial_write("[NORDEN] HHDM response received.\n");
     } else {
         serial_write("[NORDEN] No HHDM response.\n");
+    }
+
+    if (memmap_request.response && hhdm_request.response &&
+        pmm_init(memmap_request.response, hhdm_request.response->offset)) {
+        serial_write("[NORDEN] PMM initialized (4 KiB pages).\n");
+        const uint64_t first = pmm_alloc_page();
+        const uint64_t second = pmm_alloc_page();
+        if (first != 0 && second != 0 && first != second &&
+            (first & 0xFFFULL) == 0 && (second & 0xFFFULL) == 0 &&
+            pmm_free_page(first)) {
+            const uint64_t reused = pmm_alloc_page();
+            if (reused == first && pmm_free_page(reused) &&
+                pmm_free_page(second)) {
+                serial_write("[NORDEN] PMM allocation/free test passed.\n");
+                serial_write("[NORDEN] PMM_SMOKE_TEST_OK\n");
+            } else {
+                serial_write("[NORDEN] PMM allocation/free test FAILED.\n");
+            }
+        } else {
+            serial_write("[NORDEN] PMM allocation test FAILED.\n");
+        }
+    } else {
+        serial_write("[NORDEN] PMM initialization FAILED.\n");
     }
 
     serial_write("[NORDEN] BOOT_SMOKE_TEST_OK\n");
