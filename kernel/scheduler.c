@@ -9,17 +9,17 @@ typedef enum { TASK_UNUSED=0, TASK_READY, TASK_RUNNING, TASK_FINISHED } task_sta
 typedef struct {
     uint64_t *rsp;
     norden_task_fn entry;
-    task_state_t state;
+    volatile task_state_t state;
 } task_t;
 
 static task_t tasks[SCHEDULER_MAX_TASKS];
 static uint8_t task_stacks[SCHEDULER_MAX_TASKS][TASK_STACK_SIZE] __attribute__((aligned(16)));
 static uint64_t *boot_frame;
-static int current_task = -1;
+static volatile int current_task = -1;
 static uint64_t task_total;
-static uint64_t task_completed;
+static volatile uint64_t task_completed;
 static bool initialized;
-static bool active;
+static volatile bool active;
 
 static void task_bootstrap(void);
 static int find_next_task(void);
