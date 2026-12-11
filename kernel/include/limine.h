@@ -33,6 +33,8 @@
 #define LIMINE_HHDM_REQUEST_ID \
     0x48dcf1cb8ad2b852ULL, 0x63984e959a98244bULL
 
+#define LIMINE_MEMMAP_USABLE 0
+
 struct limine_framebuffer {
     uint64_t address;
     uint64_t width;
