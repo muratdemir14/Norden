@@ -128,11 +128,19 @@ static void task_bootstrap(void) {
 void scheduler_run(void) {
     if (!initialized || active || task_total==0) return;
     active=true;
-    /* The first timer interrupt captures this boot context and starts task 0. */
-    while (task_completed<task_total && active) {
-        __asm__ volatile ("sti; hlt" : : : "memory");
+    /*
+     * Do not use HLT here: if the APIC timer is not routed, HLT can leave
+     * the boot CPU asleep forever and hide the failure behind CI timeout.
+     * A bounded PAUSE loop still accepts interrupts and gives CI a
+     * deterministic failure path when no timer interrupt arrives.
+     */
+    uint64_t watchdog=0;
+    while (task_completed<task_total && active && watchdog<100000000ULL) {
+        ++watchdog;
+        __asm__ volatile ("sti; pause" : : : "memory");
     }
     __asm__ volatile ("cli" : : : "memory");
+    if (task_completed<task_total) active=false;
 }
 
 uint64_t scheduler_task_count(void) { return task_total; }
