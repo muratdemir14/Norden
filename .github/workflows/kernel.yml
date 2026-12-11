@@ -54,7 +54,7 @@ jobs:
             build/iso -o build/norden.iso
           build/limine/limine bios-install build/norden.iso
 
-      - name: QEMU serial boot smoke test
+      - name: QEMU serial boot and timer IRQ smoke test
         shell: bash
         run: |
           set +e
@@ -68,6 +68,8 @@ jobs:
           grep -q 'BOOT_SMOKE_TEST_OK' build/qemu-serial.log
           grep -q 'PMM_SMOKE_TEST_OK' build/qemu-serial.log
           grep -q 'VMM_SMOKE_TEST_OK' build/qemu-serial.log
+          grep -q 'IDT_SMOKE_TEST_OK' build/qemu-serial.log
+          grep -q 'IRQ_TIMER_SMOKE_TEST_OK' build/qemu-serial.log
           if [ "$status" -ne 0 ] && [ "$status" -ne 124 ]; then
             echo "QEMU exited unexpectedly with status $status"
             exit 1
