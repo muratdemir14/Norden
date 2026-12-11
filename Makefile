@@ -12,7 +12,7 @@ all: $(BUILD)/norden.elf
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(BUILD)/main.o: kernel/main.c kernel/include/limine.h kernel/include/pmm.h kernel/include/vmm.h kernel/include/gdt.h kernel/include/idt.h kernel/include/irq.h | $(BUILD)
+$(BUILD)/main.o: kernel/main.c kernel/include/limine.h kernel/include/pmm.h kernel/include/vmm.h kernel/include/gdt.h kernel/include/idt.h kernel/include/irq.h kernel/include/acpi.h kernel/include/apic.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(BUILD)/pmm.o: kernel/pmm.c kernel/include/pmm.h kernel/include/limine.h | $(BUILD)
