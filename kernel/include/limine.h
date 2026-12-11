@@ -4,8 +4,14 @@
 #include <stdint.h>
 
 #define LIMINE_COMMON_MAGIC 0xc7b1dd30df4c8b88ULL, 0x0a82e883a194f07bULL
+#define LIMINE_BASE_REVISION_MAGIC 0xf9562b2d5c95a6c8ULL
 #define LIMINE_BASE_REVISION(major, minor, patch) \
-    uint64_t limine_base_revision[3] = { LIMINE_COMMON_MAGIC, (major), (minor), (patch) }
+    __attribute__((used, section(".limine_requests"))) \
+    volatile uint64_t limine_base_revision[3] = { \
+        LIMINE_BASE_REVISION_MAGIC, (major), (minor) \
+    }
+#define LIMINE_BASE_REVISION_SUPPORTED \
+    (limine_base_revision[0] == LIMINE_BASE_REVISION_MAGIC)
 
 #define LIMINE_REQUESTS_START_MARKER \
     __attribute__((used, section(".limine_requests_start"))) \
