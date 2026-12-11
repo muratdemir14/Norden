@@ -10,8 +10,8 @@ idt_load:
 .type exception_common, @function
 exception_common:
     cld
-    movq 120(%rsp), %rdi
-    movq 128(%rsp), %rsi
+    movq (%rsp), %rdi
+    movq 8(%rsp), %rsi
     call exception_dispatch
 2:
     cli
