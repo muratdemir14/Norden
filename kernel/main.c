@@ -113,6 +113,26 @@ void kernel_main(void) {
         serial_write("[NORDEN] PMM initialization FAILED.\n");
     }
 
+    if (hhdm_request.response && vmm_init(hhdm_request.response->offset)) {
+        serial_write("[NORDEN] VMM initialized.\\n");
+        const uint64_t test_physical = pmm_alloc_page();
+        const uint64_t test_virtual = 0x0000004000000000ULL;
+        uint64_t translated = 0;
+        if (test_physical && vmm_map_page(test_virtual, test_physical, VMM_PAGE_WRITABLE) &&
+            vmm_translate(test_virtual + 0x123, &translated) &&
+            translated == test_physical + 0x123 &&
+            vmm_unmap_page(test_virtual) &&
+            !vmm_translate(test_virtual, &translated) &&
+            pmm_free_page(test_physical)) {
+            serial_write("[NORDEN] VMM map/translate/unmap test passed.\\n");
+            serial_write("[NORDEN] VMM_SMOKE_TEST_OK\\n");
+        } else {
+            serial_write("[NORDEN] VMM smoke test FAILED.\\n");
+        }
+    } else {
+        serial_write("[NORDEN] VMM initialization FAILED.\\n");
+    }
+
     serial_write("[NORDEN] BOOT_SMOKE_TEST_OK\n");
     for (;;) {
         __asm__ volatile ("cli; hlt");
