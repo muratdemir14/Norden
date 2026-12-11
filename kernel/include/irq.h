@@ -6,4 +6,6 @@ void irq_init(void);
 void irq_register_handler(uint8_t irq, irq_handler_t handler);
 uint64_t irq_timer_ticks(void);
 uint64_t irq_apic_timer_ticks(void);
+uint64_t norden_uptime_ms(void);
+void norden_sleep(uint64_t milliseconds);
 #endif
