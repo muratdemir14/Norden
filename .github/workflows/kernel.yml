@@ -69,7 +69,9 @@ jobs:
           grep -q 'PMM_SMOKE_TEST_OK' build/qemu-serial.log
           grep -q 'VMM_SMOKE_TEST_OK' build/qemu-serial.log
           grep -q 'IDT_SMOKE_TEST_OK' build/qemu-serial.log
-          grep -q 'IRQ_TIMER_SMOKE_TEST_OK' build/qemu-serial.log\n          grep -q 'ACPI_MADT_SMOKE_TEST_OK' build/qemu-serial.log\n          grep -q 'LOCAL_APIC_SMOKE_TEST_OK' build/qemu-serial.log
+          grep -q 'IRQ_TIMER_SMOKE_TEST_OK' build/qemu-serial.log
+          grep -q 'ACPI_MADT_SMOKE_TEST_OK' build/qemu-serial.log
+          grep -q 'LOCAL_APIC_SMOKE_TEST_OK' build/qemu-serial.log
           if [ "$status" -ne 0 ] && [ "$status" -ne 124 ]; then
             echo "QEMU exited unexpectedly with status $status"
             exit 1
