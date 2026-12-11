@@ -1,0 +1,12 @@
+#ifndef NORDEN_SCHEDULER_H
+#define NORDEN_SCHEDULER_H
+#include <stdbool.h>
+#include <stdint.h>
+typedef void (*norden_task_fn)(void);
+bool scheduler_init(void);
+bool scheduler_create_task(norden_task_fn entry);
+void scheduler_run(void);
+void scheduler_yield(void);
+uint64_t scheduler_task_count(void);
+uint64_t scheduler_completed_count(void);
+#endif
