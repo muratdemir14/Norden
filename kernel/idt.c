@@ -24,7 +24,7 @@ DECL_ISR(30); DECL_ISR(31);
 DECL_IRQ(0); DECL_IRQ(1); DECL_IRQ(2); DECL_IRQ(3);
 DECL_IRQ(4); DECL_IRQ(5); DECL_IRQ(6); DECL_IRQ(7);
 DECL_IRQ(8); DECL_IRQ(9); DECL_IRQ(10); DECL_IRQ(11);
-DECL_IRQ(12); DECL_IRQ(13); DECL_IRQ(14); DECL_IRQ(15);
+DECL_IRQ(12); DECL_IRQ(13); DECL_IRQ(14); DECL_IRQ(15);\nextern void irq255(void);
 
 static void idt_set(uint8_t vector, void (*handler)(void)) {
     const uint64_t address = (uint64_t)(uintptr_t)handler;
