@@ -30,7 +30,7 @@ $(BUILD)/idt.o: kernel/idt.c kernel/include/idt.h | $(BUILD)
 $(BUILD)/irq.o: kernel/irq.c kernel/include/irq.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/gdt_load.o: kernel/arch/x86_64/gdt_load.S | $(BUILD)
+$(BUILD)/acpi.o: kernel/acpi.c kernel/include/acpi.h | $(BUILD)\n\t$(CC) $(CFLAGS) -c $< -o $@\n\n$(BUILD)/apic.o: kernel/apic.c kernel/include/apic.h | $(BUILD)\n\t$(CC) $(CFLAGS) -c $< -o $@\n\n$(BUILD)/gdt_load.o: kernel/arch/x86_64/gdt_load.S | $(BUILD)
 	$(CC) $(ASFLAGS) -c $< -o $@
 
 $(BUILD)/idt_stubs.o: kernel/arch/x86_64/idt_stubs.S | $(BUILD)
@@ -42,8 +42,8 @@ $(BUILD)/irq_stubs.o: kernel/arch/x86_64/irq_stubs.S | $(BUILD)
 $(BUILD)/entry.o: kernel/arch/x86_64/entry.S | $(BUILD)
 	$(CC) $(ASFLAGS) -c $< -o $@
 
-$(BUILD)/norden.elf: $(BUILD)/entry.o $(BUILD)/main.o $(BUILD)/pmm.o $(BUILD)/vmm.o $(BUILD)/gdt.o $(BUILD)/idt.o $(BUILD)/irq.o $(BUILD)/gdt_load.o $(BUILD)/idt_stubs.o $(BUILD)/irq_stubs.o linker.ld
-	$(LD) $(LDFLAGS) -o $@ $(BUILD)/entry.o $(BUILD)/main.o $(BUILD)/pmm.o $(BUILD)/vmm.o $(BUILD)/gdt.o $(BUILD)/idt.o $(BUILD)/irq.o $(BUILD)/gdt_load.o $(BUILD)/idt_stubs.o $(BUILD)/irq_stubs.o
+$(BUILD)/norden.elf: $(BUILD)/entry.o $(BUILD)/main.o $(BUILD)/pmm.o $(BUILD)/vmm.o $(BUILD)/gdt.o $(BUILD)/idt.o $(BUILD)/irq.o $(BUILD)/acpi.o $(BUILD)/apic.o $(BUILD)/gdt_load.o $(BUILD)/idt_stubs.o $(BUILD)/irq_stubs.o linker.ld
+	$(LD) $(LDFLAGS) -o $@ $(BUILD)/entry.o $(BUILD)/main.o $(BUILD)/pmm.o $(BUILD)/vmm.o $(BUILD)/gdt.o $(BUILD)/idt.o $(BUILD)/irq.o $(BUILD)/acpi.o $(BUILD)/apic.o $(BUILD)/gdt_load.o $(BUILD)/idt_stubs.o $(BUILD)/irq_stubs.o
 
 clean:
 	rm -rf $(BUILD)
