@@ -60,10 +60,14 @@ static void serial_write_u32(uint32_t value) {
 static volatile uint64_t scheduler_test_a;
 static volatile uint64_t scheduler_test_b;
 static void scheduler_test_task_a(void) {
-    for (uint32_t i=0;i<3;++i) { ++scheduler_test_a; scheduler_yield(); }
+    scheduler_test_a = 1;
+    while (scheduler_test_b == 0) __asm__ volatile ("pause");
+    scheduler_test_a = 2;
 }
 static void scheduler_test_task_b(void) {
-    for (uint32_t i=0;i<3;++i) { ++scheduler_test_b; scheduler_yield(); }
+    scheduler_test_b = 1;
+    while (scheduler_test_a == 0) __asm__ volatile ("pause");
+    scheduler_test_b = 2;
 }
 
 __attribute__((noreturn)) void kernel_main(void) {
@@ -116,6 +120,7 @@ __attribute__((noreturn)) void kernel_main(void) {
     __asm__ volatile ("cli" : : : "memory");
     serial_write("[NORDEN] Timer IRQ delivered at least three ticks.\n[NORDEN] IRQ_TIMER_SMOKE_TEST_OK\n");
 
+    uint32_t scheduler_timer_count = 0;
     if (acpi_ok && lapic_init(hhdm_request.response->offset,madt_info.local_apic_address)) {
         serial_write("[NORDEN] Local APIC enabled; spurious vector configured.\n[NORDEN] LOCAL_APIC_SMOKE_TEST_OK\n");
 
@@ -126,14 +131,14 @@ __attribute__((noreturn)) void kernel_main(void) {
             __asm__ volatile ("cli" : : : "memory");
 
             const uint64_t pit_elapsed = irq_timer_ticks() - pit_start;
-            const uint32_t calibrated_count = lapic_timer_calibration_finish(pit_elapsed);
-            if (calibrated_count != 0) {
+            scheduler_timer_count = lapic_timer_calibration_finish(pit_elapsed);
+            if (scheduler_timer_count != 0) {
                 serial_write("[NORDEN] APIC timer calibrated against PIT (100 Hz). Count/10ms: ");
-                serial_write_u32(calibrated_count);
+                serial_write_u32(scheduler_timer_count);
                 serial_write("\n[NORDEN] LAPIC_TIMER_CALIBRATION_OK\n");
 
                 const uint64_t apic_start = irq_apic_timer_ticks();
-                if (lapic_timer_start(48, calibrated_count)) {
+                if (lapic_timer_start(48, scheduler_timer_count)) {
                     __asm__ volatile ("sti" : : : "memory");
                     while ((irq_apic_timer_ticks() - apic_start) < 3U) __asm__ volatile ("hlt");
                     const uint64_t sleep_start = norden_uptime_ms();
@@ -156,19 +161,26 @@ __attribute__((noreturn)) void kernel_main(void) {
         } else serial_write("[NORDEN] APIC timer calibration setup FAILED.\n");
     } else serial_write("[NORDEN] Local APIC unavailable; PIC/PIT test remains valid.\n");
 
-    if (scheduler_init() &&
-        scheduler_create_task(scheduler_test_task_a) &&
-        scheduler_create_task(scheduler_test_task_b)) {
-        scheduler_run();
-        if (scheduler_test_a == 3 && scheduler_test_b == 3 &&
-            scheduler_task_count() == 2 && scheduler_completed_count() == 2) {
-            serial_write("[NORDEN] Cooperative round-robin scheduler test passed.\\n");
-            serial_write("[NORDEN] SCHEDULER_SMOKE_TEST_OK\\n");
+    if (scheduler_timer_count != 0 &&
+        lapic_timer_start(48, scheduler_timer_count)) {
+        if (scheduler_init() &&
+            scheduler_create_task(scheduler_test_task_a) &&
+            scheduler_create_task(scheduler_test_task_b)) {
+            scheduler_run();
+            lapic_timer_stop();
+            if (scheduler_test_a == 2 && scheduler_test_b == 2 &&
+                scheduler_task_count() == 2 && scheduler_completed_count() == 2) {
+                serial_write("[NORDEN] Timer-preemptive round-robin scheduler test passed.\n");
+                serial_write("[NORDEN] PREEMPTIVE_SCHEDULER_SMOKE_TEST_OK\n");
+            } else {
+                serial_write("[NORDEN] Preemptive scheduler test FAILED.\n");
+            }
         } else {
-            serial_write("[NORDEN] Scheduler test FAILED.\\n");
+            lapic_timer_stop();
+            serial_write("[NORDEN] Scheduler setup FAILED.\n");
         }
     } else {
-        serial_write("[NORDEN] Scheduler setup FAILED.\\n");
+        serial_write("[NORDEN] Preemptive scheduler unavailable: APIC timer not calibrated.\n");
     }
 
     serial_write("[NORDEN] BOOT_SMOKE_TEST_OK\n");
