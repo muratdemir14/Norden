@@ -1,4 +1,5 @@
 #include "include/irq.h"
+#include "include/apic.h"
 
 #define PIC1_COMMAND 0x20
 #define PIC1_DATA    0x21
@@ -13,6 +14,7 @@
 
 static irq_handler_t irq_handlers[16];
 static volatile uint64_t timer_ticks;
+static volatile uint64_t apic_timer_ticks;
 
 static inline void outb(uint16_t port, uint8_t value) {
     __asm__ volatile ("outb %0, %1" : : "a"(value), "Nd"(port));
@@ -86,7 +88,16 @@ uint64_t irq_timer_ticks(void) {
     return timer_ticks;
 }
 
+uint64_t irq_apic_timer_ticks(void) {
+    return apic_timer_ticks;
+}
+
 void irq_dispatch(uint64_t vector) {
+    if (vector == 48) {
+        ++apic_timer_ticks;
+        lapic_eoi();
+        return;
+    }
     if (vector < 32 || vector > 47) {
         return;
     }
@@ -107,6 +118,7 @@ void irq_init(void) {
         irq_handlers[i] = 0;
     }
     timer_ticks = 0;
+    apic_timer_ticks = 0;
 
     pic_remap();
     irq_register_handler(0, timer_irq_handler);
