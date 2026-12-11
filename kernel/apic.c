@@ -4,6 +4,7 @@
 #define IA32_APIC_BASE_X2 (1ULL << 10)
 #define APIC_REG_ID 0x020
 #define APIC_REG_TPR 0x080
+#define APIC_REG_EOI 0x0B0
 #define APIC_REG_SVR 0x0F0
 #define APIC_REG_LVT_TIMER 0x320
 #define APIC_REG_LVT_THERMAL 0x330
@@ -11,7 +12,11 @@
 #define APIC_REG_LVT_LINT0 0x350
 #define APIC_REG_LVT_LINT1 0x360
 #define APIC_REG_LVT_ERROR 0x370
+#define APIC_REG_TIMER_INITIAL 0x380
+#define APIC_REG_TIMER_CURRENT 0x390
+#define APIC_REG_TIMER_DIVIDE 0x3E0
 #define APIC_SPURIOUS_VECTOR 0xFF
+#define APIC_TIMER_PERIODIC (1U << 17)
 static volatile uint32_t *lapic;
 static bool enabled;
 static inline uint64_t rdmsr(uint32_t msr) {
@@ -25,9 +30,9 @@ static inline uint32_t lapic_read(uint32_t reg) { return lapic[reg / 4]; }
 static inline void lapic_write(uint32_t reg, uint32_t value) { lapic[reg / 4] = value; (void)lapic_read(APIC_REG_ID); }
 bool lapic_init(uint64_t hhdm, uint64_t madt_address) {
     enabled = false; lapic = 0;
-    uint32_t eax, ebx, ecx, edx;
-    __asm__ volatile ("cpuid" : "=a"(eax), "=b"(ebx), "=c"(ecx), "=d"(edx) : "a"(1), "c"(0));
-    if ((edx & (1U << 9)) == 0) return false;
+    uint32_t feature_edx;
+    __asm__ volatile ("cpuid" : "=d"(feature_edx) : "a"(1), "c"(0) : "rbx");
+    if ((feature_edx & (1U << 9)) == 0) return false;
     uint64_t base = rdmsr(IA32_APIC_BASE_MSR);
     if (base & IA32_APIC_BASE_X2) return false;
     uint64_t physical = base & 0x000FFFFFFFFFF000ULL;
@@ -37,6 +42,7 @@ bool lapic_init(uint64_t hhdm, uint64_t madt_address) {
     lapic = (volatile uint32_t *)(uintptr_t)(hhdm + physical);
     lapic_write(APIC_REG_TPR, 0);
     lapic_write(APIC_REG_LVT_TIMER, 1U << 16);
+    lapic_write(APIC_REG_TIMER_INITIAL, 0);
     lapic_write(APIC_REG_LVT_THERMAL, 1U << 16);
     lapic_write(APIC_REG_LVT_PERF, 1U << 16);
     lapic_write(APIC_REG_LVT_LINT0, 1U << 16);
@@ -48,3 +54,16 @@ bool lapic_init(uint64_t hhdm, uint64_t madt_address) {
 }
 bool lapic_is_enabled(void) { return enabled; }
 uint32_t lapic_id(void) { return enabled ? (lapic_read(APIC_REG_ID) >> 24) : 0xFFFFFFFFU; }
+bool lapic_timer_start(uint8_t vector, uint32_t initial_count) {
+    if (!enabled || vector < 32 || vector == APIC_SPURIOUS_VECTOR || initial_count == 0) return false;
+    lapic_write(APIC_REG_LVT_TIMER, (uint32_t)vector | APIC_TIMER_PERIODIC);
+    lapic_write(APIC_REG_TIMER_DIVIDE, 0x3U);
+    lapic_write(APIC_REG_TIMER_INITIAL, initial_count);
+    return true;
+}
+void lapic_timer_stop(void) {
+    if (!enabled) return;
+    lapic_write(APIC_REG_LVT_TIMER, 1U << 16);
+    lapic_write(APIC_REG_TIMER_INITIAL, 0);
+}
+void lapic_eoi(void) { if (enabled) lapic_write(APIC_REG_EOI, 0); }
