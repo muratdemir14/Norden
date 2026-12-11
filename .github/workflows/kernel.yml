@@ -20,7 +20,7 @@ jobs:
       - name: Install build and emulator dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang lld make xorriso mtools qemu-system-x86
+          sudo apt-get install -y clang lld make gcc nasm xorriso mtools qemu-system-x86
 
       - name: Build kernel ELF
         run: make clean all
@@ -34,6 +34,7 @@ jobs:
       - name: Fetch Limine binary release
         run: |
           git clone --depth=1 --branch=v8.x-binary https://github.com/limine-bootloader/limine.git build/limine
+          make -C build/limine
 
       - name: Create bootable ISO
         run: |
