@@ -78,7 +78,15 @@ __attribute__((noreturn)) void kernel_main(void) {
     __asm__ volatile ("cli" : : : "memory");
     serial_write("[NORDEN] Timer IRQ delivered at least three ticks.\n[NORDEN] IRQ_TIMER_SMOKE_TEST_OK\n");
     if (acpi_ok && lapic_init(hhdm_request.response->offset,madt_info.local_apic_address)) {
-        serial_write("[NORDEN] Local APIC enabled after PIC timer test; spurious vector configured.\n[NORDEN] LOCAL_APIC_SMOKE_TEST_OK\n");
+        serial_write("[NORDEN] Local APIC enabled; spurious vector configured.\n[NORDEN] LOCAL_APIC_SMOKE_TEST_OK\n");
+        if (lapic_timer_start(48, 1000000U)) {
+            serial_write("[NORDEN] Local APIC periodic timer configured (divide-by-16).\n");
+            __asm__ volatile ("sti" : : : "memory");
+            while (irq_apic_timer_ticks() < 3) __asm__ volatile ("hlt");
+            __asm__ volatile ("cli" : : : "memory");
+            lapic_timer_stop();
+            serial_write("[NORDEN] Local APIC timer delivered at least three interrupts.\n[NORDEN] LAPIC_TIMER_SMOKE_TEST_OK\n");
+        } else serial_write("[NORDEN] Local APIC timer configuration FAILED.\n");
     } else serial_write("[NORDEN] Local APIC unavailable; PIC/PIT test remains valid.\n");
     serial_write("[NORDEN] BOOT_SMOKE_TEST_OK\n");
     for(;;) __asm__ volatile ("cli; hlt");
