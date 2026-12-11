@@ -70,3 +70,4 @@ IRQ_STUB 12
 IRQ_STUB 13
 IRQ_STUB 14
 IRQ_STUB 15
+\n.global irq255\n.type irq255, @function\nirq255:\n    pushq $0\n    pushq $255\n    jmp irq_common\n
