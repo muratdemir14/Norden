@@ -5,4 +5,7 @@
 bool lapic_init(uint64_t hhdm_offset, uint64_t madt_apic_address);
 bool lapic_is_enabled(void);
 uint32_t lapic_id(void);
+bool lapic_timer_start(uint8_t vector, uint32_t initial_count);
+void lapic_timer_stop(void);
+void lapic_eoi(void);
 #endif
