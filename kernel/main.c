@@ -44,7 +44,7 @@ static void serial_init(void) {
 static void serial_putc(char c) {
     for (uint32_t i = 0; i < 1000000; ++i) {
         uint8_t status;
-        __asm__ volatile ("inb %1, %0" : "=a"(status) : "Nd"(0x3FD));
+        __asm__ volatile ("inb %w1, %0" : "=a"(status) : "dN"(0x3FD));
         if (status & 0x20) {
             outb(0x3F8, (uint8_t)c);
             return;
