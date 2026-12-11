@@ -69,15 +69,17 @@ __attribute__((noreturn)) void kernel_main(void) {
     struct acpi_madt_info madt_info = {0};
     bool acpi_ok = rsdp_request.response && rsdp_request.response->address && hhdm_request.response &&
         acpi_madt_init(rsdp_request.response->address,hhdm_request.response->offset,&madt_info);
-    if (acpi_ok) {
-        serial_write("[NORDEN] ACPI MADT parsed.\n[NORDEN] ACPI_MADT_SMOKE_TEST_OK\n");
-        if (lapic_init(hhdm_request.response->offset,madt_info.local_apic_address)) {
-            serial_write("[NORDEN] Local APIC enabled; spurious vector configured.\n[NORDEN] LOCAL_APIC_SMOKE_TEST_OK\n");
-        } else serial_write("[NORDEN] Local APIC unavailable; retaining PIC/PIT mode.\n");
-    } else serial_write("[NORDEN] ACPI MADT unavailable; retaining PIC/PIT mode.\n");
+    if (acpi_ok) serial_write("[NORDEN] ACPI MADT parsed.\n[NORDEN] ACPI_MADT_SMOKE_TEST_OK\n");
+    else serial_write("[NORDEN] ACPI MADT unavailable.\n");
+
+    /* Keep PIC/PIT active until its timer test finishes. LAPIC init masks LINT0. */
     irq_init(); serial_write("[NORDEN] PIC remapped; PIT configured at 100 Hz.\n");
     while(irq_timer_ticks()<3) __asm__ volatile ("hlt");
     __asm__ volatile ("cli" : : : "memory");
-    serial_write("[NORDEN] Timer IRQ delivered at least three ticks.\n[NORDEN] IRQ_TIMER_SMOKE_TEST_OK\n[NORDEN] BOOT_SMOKE_TEST_OK\n");
+    serial_write("[NORDEN] Timer IRQ delivered at least three ticks.\n[NORDEN] IRQ_TIMER_SMOKE_TEST_OK\n");
+    if (acpi_ok && lapic_init(hhdm_request.response->offset,madt_info.local_apic_address)) {
+        serial_write("[NORDEN] Local APIC enabled after PIC timer test; spurious vector configured.\n[NORDEN] LOCAL_APIC_SMOKE_TEST_OK\n");
+    } else serial_write("[NORDEN] Local APIC unavailable; PIC/PIT test remains valid.\n");
+    serial_write("[NORDEN] BOOT_SMOKE_TEST_OK\n");
     for(;;) __asm__ volatile ("cli; hlt");
 }
