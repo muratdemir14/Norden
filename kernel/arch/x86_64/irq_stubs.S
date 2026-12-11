@@ -31,11 +31,17 @@ irq_common:
     pushq %r15
 
     movq %rsp, %r12
+    movq %r12, %rsi
     movq 120(%r12), %rdi
     andq $-16, %rsp
     call irq_dispatch
+    testq %rax, %rax
+    jz 1f
+    movq %rax, %rsp
+    jmp 2f
+1:
     movq %r12, %rsp
-
+2:
     popq %r15
     popq %r14
     popq %r13
