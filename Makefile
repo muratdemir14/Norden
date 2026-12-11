@@ -12,7 +12,7 @@ all: $(BUILD)/norden.elf
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(BUILD)/main.o: kernel/main.c kernel/include/limine.h kernel/include/pmm.h kernel/include/vmm.h | $(BUILD)
+$(BUILD)/main.o: kernel/main.c kernel/include/limine.h kernel/include/pmm.h kernel/include/vmm.h kernel/include/gdt.h kernel/include/idt.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(BUILD)/pmm.o: kernel/pmm.c kernel/include/pmm.h kernel/include/limine.h | $(BUILD)
@@ -21,11 +21,23 @@ $(BUILD)/pmm.o: kernel/pmm.c kernel/include/pmm.h kernel/include/limine.h | $(BU
 $(BUILD)/vmm.o: kernel/vmm.c kernel/include/vmm.h kernel/include/pmm.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
+$(BUILD)/gdt.o: kernel/gdt.c kernel/include/gdt.h | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/idt.o: kernel/idt.c kernel/include/idt.h | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/gdt_load.o: kernel/arch/x86_64/gdt_load.S | $(BUILD)
+	$(CC) $(ASFLAGS) -c $< -o $@
+
+$(BUILD)/idt_stubs.o: kernel/arch/x86_64/idt_stubs.S | $(BUILD)
+	$(CC) $(ASFLAGS) -c $< -o $@
+
 $(BUILD)/entry.o: kernel/arch/x86_64/entry.S | $(BUILD)
 	$(CC) $(ASFLAGS) -c $< -o $@
 
-$(BUILD)/norden.elf: $(BUILD)/entry.o $(BUILD)/main.o $(BUILD)/pmm.o $(BUILD)/vmm.o linker.ld
-	$(LD) $(LDFLAGS) -o $@ $(BUILD)/entry.o $(BUILD)/main.o $(BUILD)/pmm.o $(BUILD)/vmm.o
+$(BUILD)/norden.elf: $(BUILD)/entry.o $(BUILD)/main.o $(BUILD)/pmm.o $(BUILD)/vmm.o $(BUILD)/gdt.o $(BUILD)/idt.o $(BUILD)/gdt_load.o $(BUILD)/idt_stubs.o linker.ld
+	$(LD) $(LDFLAGS) -o $@ $(BUILD)/entry.o $(BUILD)/main.o $(BUILD)/pmm.o $(BUILD)/vmm.o $(BUILD)/gdt.o $(BUILD)/idt.o $(BUILD)/gdt_load.o $(BUILD)/idt_stubs.o
 
 clean:
 	rm -rf $(BUILD)
