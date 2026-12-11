@@ -1,0 +1,96 @@
+#include <stdint.h>
+#include "include/limine.h"
+
+LIMINE_REQUESTS_START_MARKER;
+LIMINE_BASE_REVISION(3, 0, 0);
+
+__attribute__((used, section(".limine_requests")))
+static volatile struct limine_framebuffer_request framebuffer_request = {
+    .id = { LIMINE_COMMON_MAGIC, LIMINE_FRAMEBUFFER_REQUEST_ID },
+    .revision = 0,
+    .response = 0
+};
+
+__attribute__((used, section(".limine_requests")))
+static volatile struct limine_memmap_request memmap_request = {
+    .id = { LIMINE_COMMON_MAGIC, LIMINE_MEMMAP_REQUEST_ID },
+    .revision = 0,
+    .response = 0
+};
+
+__attribute__((used, section(".limine_requests")))
+static volatile struct limine_hhdm_request hhdm_request = {
+    .id = { LIMINE_COMMON_MAGIC, LIMINE_HHDM_REQUEST_ID },
+    .revision = 0,
+    .response = 0
+};
+
+LIMINE_REQUESTS_END_MARKER;
+
+static inline void outb(uint16_t port, uint8_t value) {
+    __asm__ volatile ("outb %0, %1" : : "a"(value), "Nd"(port));
+}
+
+static void serial_init(void) {
+    outb(0x3F8 + 1, 0x00);
+    outb(0x3F8 + 3, 0x80);
+    outb(0x3F8 + 0, 0x03);
+    outb(0x3F8 + 1, 0x00);
+    outb(0x3F8 + 3, 0x03);
+    outb(0x3F8 + 2, 0xC7);
+    outb(0x3F8 + 4, 0x0B);
+}
+
+static void serial_putc(char c) {
+    for (uint32_t i = 0; i < 1000000; ++i) {
+        uint8_t status;
+        __asm__ volatile ("inb %1, %0" : "=a"(status) : "Nd"(0x3FD));
+        if (status & 0x20) {
+            outb(0x3F8, (uint8_t)c);
+            return;
+        }
+    }
+}
+
+static void serial_write(const char *s) {
+    while (*s) {
+        if (*s == '\n') serial_putc('\r');
+        serial_putc(*s++);
+    }
+}
+
+__attribute__((noreturn))
+void kernel_main(void) {
+    serial_init();
+    serial_write("\n[NORDEN] Kernel entry reached.\n");
+
+    if (limine_base_revision[0] != 0) {
+        serial_write("[NORDEN] Limine base revision request accepted.\n");
+    } else {
+        serial_write("[NORDEN] WARNING: Limine base revision not accepted.\n");
+    }
+
+    if (framebuffer_request.response &&
+        framebuffer_request.response->framebuffer_count > 0) {
+        serial_write("[NORDEN] Framebuffer response received.\n");
+    } else {
+        serial_write("[NORDEN] No framebuffer response.\n");
+    }
+
+    if (memmap_request.response) {
+        serial_write("[NORDEN] Memory map response received.\n");
+    } else {
+        serial_write("[NORDEN] No memory map response.\n");
+    }
+
+    if (hhdm_request.response) {
+        serial_write("[NORDEN] HHDM response received.\n");
+    } else {
+        serial_write("[NORDEN] No HHDM response.\n");
+    }
+
+    serial_write("[NORDEN] BOOT_SMOKE_TEST_OK\n");
+    for (;;) {
+        __asm__ volatile ("cli; hlt");
+    }
+}
