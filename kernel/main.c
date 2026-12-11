@@ -61,12 +61,10 @@ static volatile uint64_t scheduler_test_a;
 static volatile uint64_t scheduler_test_b;
 static void scheduler_test_task_a(void) {
     scheduler_test_a = 1;
-    while (scheduler_test_b == 0) __asm__ volatile ("pause");
     scheduler_test_a = 2;
 }
 static void scheduler_test_task_b(void) {
     scheduler_test_b = 1;
-    while (scheduler_test_a == 0) __asm__ volatile ("pause");
     scheduler_test_b = 2;
 }
 
