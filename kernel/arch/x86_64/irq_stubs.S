@@ -77,3 +77,10 @@ irq255:
     pushq $0
     pushq $255
     jmp irq_common
+
+.global irq_apic_timer
+.type irq_apic_timer, @function
+irq_apic_timer:
+    pushq $0
+    pushq $48
+    jmp irq_common
