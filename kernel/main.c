@@ -7,6 +7,7 @@
 #include "include/irq.h"
 #include "include/acpi.h"
 #include "include/apic.h"
+#include "include/scheduler.h"
 
 LIMINE_REQUESTS_START_MARKER;
 LIMINE_BASE_REVISION(3, 0, 0);
@@ -54,6 +55,15 @@ static void serial_write_u32(uint32_t value) {
         value /= 10U;
     }
     while (count) serial_putc(digits[--count]);
+}
+
+static volatile uint64_t scheduler_test_a;
+static volatile uint64_t scheduler_test_b;
+static void scheduler_test_task_a(void) {
+    for (uint32_t i=0;i<3;++i) { ++scheduler_test_a; scheduler_yield(); }
+}
+static void scheduler_test_task_b(void) {
+    for (uint32_t i=0;i<3;++i) { ++scheduler_test_b; scheduler_yield(); }
 }
 
 __attribute__((noreturn)) void kernel_main(void) {
