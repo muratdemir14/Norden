@@ -142,6 +142,15 @@ void kernel_main(void) {
         serial_write("[NORDEN] VMM initialization FAILED.\\n");
     }
 
+    irq_init();
+    serial_write("[NORDEN] PIC remapped; PIT configured at 100 Hz.\n");
+    while (irq_timer_ticks() < 3) {
+        __asm__ volatile ("hlt");
+    }
+    __asm__ volatile ("cli" : : : "memory");
+    serial_write("[NORDEN] Timer IRQ delivered at least three ticks.\n");
+    serial_write("[NORDEN] IRQ_TIMER_SMOKE_TEST_OK\n");
+
     serial_write("[NORDEN] BOOT_SMOKE_TEST_OK\n");
     for (;;) {
         __asm__ volatile ("cli; hlt");
