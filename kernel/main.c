@@ -161,6 +161,7 @@ __attribute__((noreturn)) void kernel_main(void) {
         } else serial_write("[NORDEN] APIC timer calibration setup FAILED.\n");
     } else serial_write("[NORDEN] Local APIC unavailable; PIC/PIT test remains valid.\n");
 
+    serial_write("[NORDEN] Starting preemptive scheduler test.\\n");
     if (scheduler_timer_count != 0 &&
         lapic_timer_start(48, scheduler_timer_count)) {
         if (scheduler_init() &&
@@ -168,6 +169,11 @@ __attribute__((noreturn)) void kernel_main(void) {
             scheduler_create_task(scheduler_test_task_b)) {
             scheduler_run();
             lapic_timer_stop();
+            serial_write("[NORDEN] Scheduler returned. IRQ count: ");
+            serial_write_u32((uint32_t)scheduler_interrupt_count());
+            serial_write(" Completed tasks: ");
+            serial_write_u32((uint32_t)scheduler_completed_count());
+            serial_write("\\n");
             if (scheduler_test_a == 2 && scheduler_test_b == 2 &&
                 scheduler_task_count() == 2 && scheduler_completed_count() == 2) {
                 serial_write("[NORDEN] Timer-preemptive round-robin scheduler test passed.\n");
