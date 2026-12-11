@@ -121,8 +121,9 @@ static void task_bootstrap(void) {
     tasks[current_task].entry();
     tasks[current_task].state=TASK_FINISHED;
     ++task_completed;
-    /* The next APIC timer interrupt switches away from this finished task. */
-    for (;;) __asm__ volatile ("sti; hlt" : : : "memory");
+    /* Yield now; periodic APIC ticks continue to preempt running tasks. */
+    __asm__ volatile ("int $48" : : : "memory");
+    for (;;) __asm__ volatile ("cli; hlt" : : : "memory");
 }
 
 void scheduler_run(void) {
