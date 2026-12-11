@@ -51,8 +51,8 @@ $(BUILD)/irq_stubs.o: kernel/arch/x86_64/irq_stubs.S | $(BUILD)
 $(BUILD)/entry.o: kernel/arch/x86_64/entry.S | $(BUILD)
 	$(CC) $(ASFLAGS) -c $< -o $@
 
-$(BUILD)/norden.elf: $(BUILD)/entry.o $(BUILD)/main.o $(BUILD)/pmm.o $(BUILD)/vmm.o $(BUILD)/gdt.o $(BUILD)/idt.o $(BUILD)/irq.o $(BUILD)/string.o $(BUILD)/acpi.o $(BUILD)/apic.o $(BUILD)/gdt_load.o $(BUILD)/idt_stubs.o $(BUILD)/irq_stubs.o linker.ld
-	$(LD) $(LDFLAGS) -o $@ $(BUILD)/entry.o $(BUILD)/main.o $(BUILD)/pmm.o $(BUILD)/vmm.o $(BUILD)/gdt.o $(BUILD)/idt.o $(BUILD)/irq.o $(BUILD)/string.o $(BUILD)/acpi.o $(BUILD)/apic.o $(BUILD)/gdt_load.o $(BUILD)/idt_stubs.o $(BUILD)/irq_stubs.o
+$(BUILD)/norden.elf: $(BUILD)/entry.o $(BUILD)/main.o $(BUILD)/pmm.o $(BUILD)/vmm.o $(BUILD)/gdt.o $(BUILD)/idt.o $(BUILD)/irq.o $(BUILD)/scheduler.o $(BUILD)/context.o $(BUILD)/string.o $(BUILD)/acpi.o $(BUILD)/apic.o $(BUILD)/gdt_load.o $(BUILD)/idt_stubs.o $(BUILD)/irq_stubs.o linker.ld
+	$(LD) $(LDFLAGS) -o $@ $(BUILD)/entry.o $(BUILD)/main.o $(BUILD)/pmm.o $(BUILD)/vmm.o $(BUILD)/gdt.o $(BUILD)/idt.o $(BUILD)/irq.o $(BUILD)/scheduler.o $(BUILD)/context.o $(BUILD)/string.o $(BUILD)/acpi.o $(BUILD)/apic.o $(BUILD)/gdt_load.o $(BUILD)/idt_stubs.o $(BUILD)/irq_stubs.o
 
 clean:
 	rm -rf $(BUILD)
