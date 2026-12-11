@@ -20,7 +20,7 @@ static uint64_t task_completed;
 static bool initialized;
 extern void norden_context_switch(uint64_t *old_rsp, uint64_t new_rsp);
 static void task_bootstrap(void);
-static void task_exit(void);
+static __attribute__((noreturn)) void task_exit(void);
 
 bool scheduler_init(void) {
     if (initialized) return false;
@@ -81,7 +81,7 @@ static void task_bootstrap(void) {
     task_exit();
 }
 
-static void task_exit(void) {
+static __attribute__((noreturn)) void task_exit(void) {
     if (current_task>=0 && tasks[current_task].state!=TASK_FINISHED) {
         tasks[current_task].state=TASK_FINISHED;
         ++task_completed;
