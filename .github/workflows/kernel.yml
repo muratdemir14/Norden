@@ -1,0 +1,82 @@
+name: Norden Kernel CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout Norden
+        uses: actions/checkout@v4
+
+      - name: Install build and emulator dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld make xorriso mtools qemu-system-x86
+
+      - name: Build kernel ELF
+        run: make clean all
+
+      - name: Verify ELF architecture
+        run: |
+          file build/norden.elf
+          readelf -h build/norden.elf | grep -E 'Class:.*ELF64'
+          readelf -h build/norden.elf | grep -E 'Machine:.*Advanced Micro Devices X86-64'
+
+      - name: Fetch Limine binary release
+        run: |
+          git clone --depth=1 --branch=v8.x-binary https://github.com/limine-bootloader/limine.git build/limine
+
+      - name: Create bootable ISO
+        run: |
+          mkdir -p build/iso/boot
+          cp build/norden.elf build/iso/boot/norden.elf
+          cp limine.conf build/iso/limine.conf
+          cp build/limine/limine-bios.sys build/iso/boot/
+          cp build/limine/limine-bios-cd.bin build/iso/boot/
+          cp build/limine/limine-uefi-cd.bin build/iso/boot/
+          mkdir -p build/iso/EFI/BOOT
+          cp build/limine/BOOTX64.EFI build/iso/EFI/BOOT/
+          xorriso -as mkisofs -R -r -J \
+            -b boot/limine-bios-cd.bin \
+            -no-emul-boot -boot-load-size 4 -boot-info-table \
+            --efi-boot boot/limine-uefi-cd.bin \
+            -efi-boot-part --efi-boot-image --protective-msdos-label \
+            build/iso -o build/norden.iso
+          build/limine/limine bios-install build/norden.iso
+
+      - name: QEMU serial boot smoke test
+        shell: bash
+        run: |
+          set +e
+          timeout 20s qemu-system-x86_64 \
+            -machine q35 -m 256M -cdrom build/norden.iso \
+            -boot d -display none -serial stdio -no-reboot -no-shutdown \
+            > build/qemu-serial.log 2>&1
+          status=$?
+          set -e
+          cat build/qemu-serial.log
+          grep -q 'BOOT_SMOKE_TEST_OK' build/qemu-serial.log
+          if [ "$status" -ne 0 ] && [ "$status" -ne 124 ]; then
+            echo "QEMU exited unexpectedly with status $status"
+            exit 1
+          fi
+
+      - name: Upload kernel artifacts and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: norden-kernel-ci
+          path: |
+            build/norden.elf
+            build/norden.iso
+            build/qemu-serial.log
+          if-no-files-found: warn
