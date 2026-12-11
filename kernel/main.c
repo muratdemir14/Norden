@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include "include/limine.h"
 #include "include/pmm.h"
+#include "include/vmm.h"
 
 LIMINE_REQUESTS_START_MARKER;
 LIMINE_BASE_REVISION(3, 0, 0);
