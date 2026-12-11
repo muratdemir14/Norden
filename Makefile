@@ -12,7 +12,7 @@ all: $(BUILD)/norden.elf
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(BUILD)/main.o: kernel/main.c kernel/include/limine.h kernel/include/pmm.h kernel/include/vmm.h kernel/include/gdt.h kernel/include/idt.h kernel/include/irq.h kernel/include/acpi.h kernel/include/apic.h | $(BUILD)
+$(BUILD)/main.o: kernel/main.c kernel/include/limine.h kernel/include/pmm.h kernel/include/vmm.h kernel/include/gdt.h kernel/include/idt.h kernel/include/irq.h kernel/include/acpi.h kernel/include/apic.h kernel/include/scheduler.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(BUILD)/pmm.o: kernel/pmm.c kernel/include/pmm.h kernel/include/limine.h | $(BUILD)
@@ -29,6 +29,12 @@ $(BUILD)/idt.o: kernel/idt.c kernel/include/idt.h | $(BUILD)
 
 $(BUILD)/irq.o: kernel/irq.c kernel/include/irq.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/scheduler.o: kernel/scheduler.c kernel/include/scheduler.h | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/context.o: kernel/arch/x86_64/context.S | $(BUILD)
+	$(CC) $(ASFLAGS) -c $< -o $@
 
 $(BUILD)/string.o: kernel/string.c | $(BUILD)
 	$(CC) $(CFLAGS) -fno-builtin -c $< -o $@
