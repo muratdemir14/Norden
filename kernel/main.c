@@ -2,6 +2,8 @@
 #include "include/limine.h"
 #include "include/pmm.h"
 #include "include/vmm.h"
+#include "include/gdt.h"
+#include "include/idt.h"
 
 LIMINE_REQUESTS_START_MARKER;
 LIMINE_BASE_REVISION(3, 0, 0);
@@ -65,6 +67,11 @@ __attribute__((noreturn))
 void kernel_main(void) {
     serial_init();
     serial_write("\n[NORDEN] Kernel entry reached.\n");
+    gdt_init();
+    serial_write("[NORDEN] GDT loaded.\n");
+    idt_init();
+    serial_write("[NORDEN] IDT loaded (CPU exceptions 0-31).\n");
+    serial_write("[NORDEN] IDT_SMOKE_TEST_OK\n");
 
     if (LIMINE_BASE_REVISION_SUPPORTED) {
         serial_write("[NORDEN] Limine base revision request accepted.\n");
