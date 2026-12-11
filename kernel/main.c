@@ -4,6 +4,7 @@
 #include "include/vmm.h"
 #include "include/gdt.h"
 #include "include/idt.h"
+#include "include/irq.h"
 
 LIMINE_REQUESTS_START_MARKER;
 LIMINE_BASE_REVISION(3, 0, 0);
