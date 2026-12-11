@@ -156,6 +156,21 @@ __attribute__((noreturn)) void kernel_main(void) {
         } else serial_write("[NORDEN] APIC timer calibration setup FAILED.\n");
     } else serial_write("[NORDEN] Local APIC unavailable; PIC/PIT test remains valid.\n");
 
+    if (scheduler_init() &&
+        scheduler_create_task(scheduler_test_task_a) &&
+        scheduler_create_task(scheduler_test_task_b)) {
+        scheduler_run();
+        if (scheduler_test_a == 3 && scheduler_test_b == 3 &&
+            scheduler_task_count() == 2 && scheduler_completed_count() == 2) {
+            serial_write("[NORDEN] Cooperative round-robin scheduler test passed.\\n");
+            serial_write("[NORDEN] SCHEDULER_SMOKE_TEST_OK\\n");
+        } else {
+            serial_write("[NORDEN] Scheduler test FAILED.\\n");
+        }
+    } else {
+        serial_write("[NORDEN] Scheduler setup FAILED.\\n");
+    }
+
     serial_write("[NORDEN] BOOT_SMOKE_TEST_OK\n");
     for(;;) __asm__ volatile ("cli; hlt");
 }
