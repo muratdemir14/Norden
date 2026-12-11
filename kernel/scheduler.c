@@ -21,7 +21,7 @@ static volatile uint64_t task_completed;
 static bool initialized;
 static volatile bool active;
 static volatile uint64_t scheduler_irq_count;
-#define SCHEDULER_IRQ_WATCHDOG 500U
+#define SCHEDULER_IRQ_WATCHDOG 50U
 
 static void task_bootstrap(void);
 static int find_next_task(void);
@@ -135,7 +135,7 @@ void scheduler_run(void) {
      * deterministic failure path when no timer interrupt arrives.
      */
     uint64_t watchdog=0;
-    while (task_completed<task_total && active && watchdog<100000000ULL) {
+    while (task_completed<task_total && active && watchdog<2000000ULL) {
         ++watchdog;
         __asm__ volatile ("sti; pause" : : : "memory");
     }
