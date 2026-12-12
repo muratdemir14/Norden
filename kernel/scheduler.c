@@ -130,15 +130,14 @@ void scheduler_run(void) {
     if (!initialized || active || task_total==0) return;
     active=true;
     /*
-     * Do not use HLT here: if the APIC timer is not routed, HLT can leave
-     * the boot CPU asleep forever and hide the failure behind CI timeout.
-     * A bounded PAUSE loop still accepts interrupts and gives CI a
-     * deterministic failure path when no timer interrupt arrives.
+     * The APIC timer was already verified before entering the scheduler.
+     * Sleep until each timer tick instead of burning a short instruction
+     * budget: two million PAUSE iterations can finish before the next
+     * 100 Hz interrupt is due, falsely aborting the scheduler.
      */
-    uint64_t watchdog=0;
-    while (task_completed<task_total && active && watchdog<2000000ULL) {
-        ++watchdog;
-        __asm__ volatile ("sti; pause" : : : "memory");
+    while (task_completed<task_total && active &&
+           scheduler_irq_count<=SCHEDULER_IRQ_WATCHDOG) {
+        __asm__ volatile ("sti; hlt" : : : "memory");
     }
     __asm__ volatile ("cli" : : : "memory");
     if (task_completed<task_total) active=false;
