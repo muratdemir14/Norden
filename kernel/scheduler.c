@@ -131,14 +131,17 @@ static void task_bootstrap(void) {
 void scheduler_run(void) {
     if (!initialized || active || task_total==0) return;
     active=true;
-    /* PIT may be unrouted after Local APIC initialization; use a bounded poll. */
 
-    uint64_t watchdog=0;
+    /*
+     * The boot task must sleep until an APIC timer interrupt arrives.
+     * A long PAUSE polling loop is extremely slow under QEMU TCG and can
+     * consume the entire CI timeout before the first scheduling tick.
+     * HLT atomically waits for the interrupt; the IRQ handler saves this
+     * boot frame, runs tasks, and restores it when scheduling completes.
+     */
     while (task_completed<task_total && active &&
-           scheduler_irq_count<=SCHEDULER_IRQ_WATCHDOG &&
-           watchdog<10000000ULL) {
-        ++watchdog;
-        __asm__ volatile ("sti; pause" : : : "memory");
+           scheduler_irq_count<=SCHEDULER_IRQ_WATCHDOG) {
+        __asm__ volatile ("sti; hlt" : : : "memory");
     }
     __asm__ volatile ("cli" : : : "memory");
     if (task_completed<task_total) active=false;
