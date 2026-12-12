@@ -83,7 +83,7 @@ static void exception_serial_hex(uint64_t value) {
     }
 }
 void exception_dispatch(uint64_t vector, uint64_t error_code) {
-    const char prefix[] = "\\n[NORDEN] CPU_EXCEPTION vector=0x";
+    const char prefix[] = "[NORDEN] CPU_EXCEPTION vector=0x";
     for (size_t i=0;i<sizeof(prefix)-1;++i)
         __asm__ volatile ("outb %0, %1" : : "a"((uint8_t)prefix[i]), "Nd"((uint16_t)0x3F8));
     exception_serial_hex(vector);
@@ -91,6 +91,6 @@ void exception_dispatch(uint64_t vector, uint64_t error_code) {
     for (size_t i=0;i<sizeof(middle)-1;++i)
         __asm__ volatile ("outb %0, %1" : : "a"((uint8_t)middle[i]), "Nd"((uint16_t)0x3F8));
     exception_serial_hex(error_code);
-    __asm__ volatile ("outb %0, %1" : : "a"((uint8_t)'\\n'), "Nd"((uint16_t)0x3F8));
+    __asm__ volatile ("outb %0, %1" : : "a"((uint8_t)10), "Nd"((uint16_t)0x3F8));
     for (;;) __asm__ volatile ("cli; hlt");
 }
