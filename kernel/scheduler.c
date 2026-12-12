@@ -1,4 +1,5 @@
 #include "include/scheduler.h"
+#include "include/irq.h"
 #include <stddef.h>
 
 #define SCHEDULER_MAX_TASKS 4U
@@ -22,6 +23,7 @@ static bool initialized;
 static volatile bool active;
 static volatile uint64_t scheduler_irq_count;
 #define SCHEDULER_IRQ_WATCHDOG 50U
+#define SCHEDULER_PIT_WATCHDOG_TICKS 300U
 
 static void task_bootstrap(void);
 static int find_next_task(void);
@@ -129,14 +131,16 @@ static void task_bootstrap(void) {
 void scheduler_run(void) {
     if (!initialized || active || task_total==0) return;
     active=true;
+    const uint64_t pit_start=irq_timer_ticks();
+
     /*
-     * The APIC timer was already verified before entering the scheduler.
-     * Sleep until each timer tick instead of burning a short instruction
-     * budget: two million PAUSE iterations can finish before the next
-     * 100 Hz interrupt is due, falsely aborting the scheduler.
+     * APIC ticks perform preemption. The independent PIT watchdog prevents
+     * a lost or masked APIC vector from hanging the boot CPU indefinitely.
+     * At 100 Hz, 300 PIT ticks allow three seconds for the smoke test.
      */
     while (task_completed<task_total && active &&
-           scheduler_irq_count<=SCHEDULER_IRQ_WATCHDOG) {
+           scheduler_irq_count<=SCHEDULER_IRQ_WATCHDOG &&
+           (uint64_t)(irq_timer_ticks()-pit_start)<SCHEDULER_PIT_WATCHDOG_TICKS) {
         __asm__ volatile ("sti; hlt" : : : "memory");
     }
     __asm__ volatile ("cli" : : : "memory");
