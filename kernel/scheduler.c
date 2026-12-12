@@ -131,17 +131,14 @@ static void task_bootstrap(void) {
 void scheduler_run(void) {
     if (!initialized || active || task_total==0) return;
     active=true;
-    const uint64_t pit_start=irq_timer_ticks();
+    /* PIT may be unrouted after Local APIC initialization; use a bounded poll. */
 
-    /*
-     * APIC ticks perform preemption. The independent PIT watchdog prevents
-     * a lost or masked APIC vector from hanging the boot CPU indefinitely.
-     * At 100 Hz, 300 PIT ticks allow three seconds for the smoke test.
-     */
+    uint64_t watchdog=0;
     while (task_completed<task_total && active &&
            scheduler_irq_count<=SCHEDULER_IRQ_WATCHDOG &&
-           (uint64_t)(irq_timer_ticks()-pit_start)<SCHEDULER_PIT_WATCHDOG_TICKS) {
-        __asm__ volatile ("sti; hlt" : : : "memory");
+           watchdog<500000000ULL) {
+        ++watchdog;
+        __asm__ volatile ("sti; pause" : : : "memory");
     }
     __asm__ volatile ("cli" : : : "memory");
     if (task_completed<task_total) active=false;
