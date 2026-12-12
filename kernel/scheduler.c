@@ -136,7 +136,7 @@ void scheduler_run(void) {
     uint64_t watchdog=0;
     while (task_completed<task_total && active &&
            scheduler_irq_count<=SCHEDULER_IRQ_WATCHDOG &&
-           watchdog<500000000ULL) {
+           watchdog<10000000ULL) {
         ++watchdog;
         __asm__ volatile ("sti; pause" : : : "memory");
     }
